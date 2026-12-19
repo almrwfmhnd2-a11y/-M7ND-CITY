@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M7ND CITY | مدينة مهند</title>
+<style>
+:root{--gold:#d5b46a;--bg:#101419;--panel:#19212a;--text:#f5f2e9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:18px 22px;background:#0b0f13;border-bottom:1px solid #34404b;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.logo{font-size:22px;font-weight:900;letter-spacing:2px;color:var(--gold)}.sub{font-size:12px;color:#aeb7c0}
+main{display:grid;grid-template-columns:1fr 300px;gap:14px;padding:14px;max-width:1400px;margin:auto}
+#scene{height:calc(100vh - 112px);min-height:520px;border:1px solid #39434d;border-radius:14px;overflow:hidden;background:linear-gradient(#8ea6b0,#d6c7a4 58%,#7b806d)}
+aside{background:var(--panel);border:1px solid #39434d;border-radius:14px;padding:16px;overflow:auto;max-height:calc(100vh - 112px)}
+h2{margin:0 0 12px;color:var(--gold)}h3{font-size:15px;margin:20px 0 8px}
+p{color:#b9c2cb;font-size:13px;line-height:1.7}
+button,input{font:inherit;border-radius:9px;padding:10px;border:1px solid #56616b;background:#10161c;color:white;width:100%;margin:5px 0}
+button{background:#8c6e35;border-color:#b8954d;font-weight:700;cursor:pointer}
+.stat{display:flex;justify-content:space-between;padding:9px;border-bottom:1px solid #34404b;font-size:14px}
+#notice{font-size:12px;color:#e2c77e;margin-top:10px}
+@media(max-width:800px){main{grid-template-columns:1fr}#scene{height:55vh;min-height:350px}aside{max-height:none}}
+</style>
+</head>
+<body>
+<header><div><div class="logo">M7ND CITY</div><div class="sub">مدينة مهند — إدارة المدينة الافتراضية</div></div><div class="sub">نسخة أولية للعرض والتجربة</div></header>
+<main>
+<div id="scene"></div>
+<aside>
+<h2>لوحة المدينة</h2>
+<p>مدينة افتراضية مستوحاة من صنعاء القديمة، تجمع العمارة التراثية مع الأحياء الحديثة.</p>
+<div class="stat"><span>المباني المعروضة</span><b id="buildings">—</b></div>
+<div class="stat"><span>السكان المسجلون تجريبياً</span><b id="people">0</b></div>
+<h3>إضافة ساكن (تجريبي)</h3>
+<input id="resident" placeholder="اسم الساكن">
+<input id="house" placeholder="رقم المنزل أو الحي">
+<button onclick="addResident()">تسجيل الساكن</button>
+<h3>حالة المرافق</h3>
+<div class="stat"><span>الكهرباء</span><b>تصميم مبدئي</b></div>
+<div class="stat"><span>المياه</span><b>تصميم مبدئي</b></div>
+<p id="notice">تنبيه: البيانات تحفظ على هذا الجهاز فقط. هذه ليست لوحة إدارة آمنة أو قاعدة بيانات مشتركة، ولا تصلح لإصدار ملكيات حقيقية قبل إضافة تسجيل دخول وقاعدة بيانات وصلاحيات.</p>
+</aside>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const host=document.getElementById('scene');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xb6c4bd);
+const camera=new THREE.PerspectiveCamera(48,host.clientWidth/host.clientHeight,.1,1000);
+camera.position.set(38,48,55);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(host.clientWidth,host.clientHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x6a6655,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-25,50,30);scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(120,120),new THREE.MeshStandardMaterial({color:0xb7aa88}));ground.rotation.x=-Math.PI/2;ground.position.y=-.15;scene.add(ground);
+const roadMat=new THREE.MeshStandardMaterial({color:0x555b5a});
+function road(x,z,w,d){let m=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),roadMat);m.position.set(x,0,z);scene.add(m)}
+road(0,0,120,7);road(0,0,7,120);road(0,24,100,4);road(-24,0,4,100);
+const buildings=[];
+function building(x,z,w,h,d,color,style='modern'){
+ const mat=new THREE.MeshStandardMaterial({color});
+ const b=new THREE.Group();
+ const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);body.position.y=h/2;b.add(body);
+ if(style==='heritage'){
+   const roof=new THREE.Mesh(new THREE.BoxGeometry(w+0.5,.6,d+0.5),new THREE.MeshStandardMaterial({color:0x8b674b}));roof.position.y=h+.25;b.add(roof);
+   for(let y=1.5;y<h-1;y+=2.2)for(let xx=-w/2+.7;xx<w/2-.4;xx+=1.5){
+    const win=new THREE.Mesh(new THREE.BoxGeometry(.45,.8,.08),new THREE.MeshStandardMaterial({color:0x263b42}));win.position.set(xx,y,d/2+.05);b.add(win);
+   }
+ }else{
+  for(let y=2;y<h-1;y+=2.5)for(let xx=-w/2+1;xx<w/2-.5;xx+=2){
+   const win=new THREE.Mesh(new THREE.BoxGeometry(.9,1,.08),new THREE.MeshStandardMaterial({color:0x8db1bc,metalness:.3,roughness:.25}));win.position.set(xx,y,d/2+.05);b.add(win);
+  }
+ }
+ b.position.set(x,0,z);scene.add(b);buildings.push(b);
+}
+for(let i=0;i<7;i++)for(let j=0;j<5;j++){
+ let x=-42+i*13,z=-42+j*18;if(Math.abs(x)<7||Math.abs(z)<7)continue;
+ building(x,z,5,8+(i+j)%3*2,5,[0xd5b78b,0xc69f75,0xe0c89c][(i+j)%3],'heritage');
+}
+building(25,-18,10,34,10,0x9aadb2);building(39,-18,10,27,10,0x8299a1);building(25,2,10,23,10,0xb0b9b5);
+building(-22,31,17,7,10,0xc5a46f,'heritage');building(-40,30,13,6,9,0xb88f5e,'heritage');
+document.getElementById('buildings').textContent=buildings.length;
+let drag=false,lastX=0,lastY=0,theta=0,phi=.75,radius=75;
+function updateCamera(){camera.position.set(radius*Math.sin(phi)*Math.sin(theta),radius*Math.cos(phi),radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(0,0,0)}
+host.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;host.setPointerCapture(e.pointerId)});
+host.addEventListener('pointermove',e=>{if(!drag)return;theta-=(e.clientX-lastX)*.008;phi=Math.max(.25,Math.min(1.35,phi+(e.clientY-lastY)*.006));lastX=e.clientX;lastY=e.clientY;updateCamera()});
+host.addEventListener('pointerup',()=>drag=false);
+host.addEventListener('wheel',e=>{radius=Math.max(35,Math.min(130,radius+e.deltaY*.05));updateCamera()},{passive:true});
+function animate(){requestAnimationFrame(animate);renderer.render(scene,camera)}animate();
+window.addEventListener('resize',()=>{camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight)});
+function addResident(){let n=document.getElementById('resident').value.trim(),h=document.getElementById('house').value.trim();if(!n||!h){alert('اكتب اسم الساكن ورقم المنزل');return}let a=JSON.parse(localStorage.getItem('m7ndResidents')||'[]');a.push({n,h});localStorage.setItem('m7ndResidents',JSON.stringify(a));document.getElementById('people').textContent=a.length;document.getElementById('resident').value='';document.getElementById('house').value='';alert('تم التسجيل على هذا الجهاز تجريبياً')}
+document.getElementById('people').textContent=JSON.parse(localStorage.getItem('m7ndResidents')||'[]').length;
+</script>
+</body></html>
